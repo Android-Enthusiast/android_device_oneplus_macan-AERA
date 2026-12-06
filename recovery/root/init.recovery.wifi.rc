@@ -1,12 +1,39 @@
+# AERA a17-auto (= a17-fw + Wi-Fi chip starts by itself after PIN unlock, fixed
+# calibration files; fix tested 2026-12-06 with wtest.sh).
+# AERA a17-fw: give the Wi-Fi chip the same firmware layout Android has.
+# Android mounts these before "firmware_mounts_complete"; firmware requests
+# made before that are held until the folders exist.
+on post-fs
+    # loop-breaker first, before anything new runs
+    start aera-loopbreak
+    mkdir /vendor/firmware_mnt 0771 root root
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /vendor/firmware_mnt ro shortname=mixed,uid=1000,gid=1000,dmask=227,fmask=337
+    mkdir /vendor/soccp_firmware 0771 root root
+    mount vfat /dev/block/bootdevice/by-name/soccp${ro.boot.slot_suffix} /vendor/soccp_firmware ro shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337
+    mkdir /mnt/vendor 0755 root root
+    mkdir /mnt/vendor/persist 0771 root root
+    mount ext4 /dev/block/bootdevice/by-name/persist /mnt/vendor/persist ro noload
+
 # Macan WCN7750 uses ICNSS/WPSS, not Lighthouse's CNSS PCIe fs_ready node.
 # Modules are loaded from installed firmware by AERA, not shipped in ramdisk.
+# The Wi-Fi chip starts by itself right after PIN unlock, when AERA has loaded
+# the Wi-Fi drivers (AERA's original trigger). aera-wifi-start makes sure it
+# gets OnePlus's calibration files (the generic modem copy froze the phone) and
+# refuses to start the chip otherwise. Wi-Fi on/off stays on AERA's own switch.
 on property:post.decrypt.modules=true
     setprop sys.aera.wlan.up 0
-    # AERA's post-decrypt module loader already exposes active-slot firmware.
-    # Boot WCN7750 only after its installed modules have been loaded.
-    write /sys/kernel/icnss/wlan_en_delay 1000
-    write /sys/kernel/icnss/wpss_boot 1
-    start aera-wlan-ready
+    start aera-wifi-start
+
+# Manual fallback: same script; does nothing if the chip is already up.
+on property:aera.manual.wifi=1
+    start aera-wifi-start
+
+service aera-wifi-start /system/bin/sh /system/bin/aera-wifi-start.sh
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
 
 on property:wifi.driver.ready=true
     mkdir /tmp/recovery 0777 root root
@@ -19,6 +46,23 @@ on property:sys.aera.wlan.up=1 && property:wifi.driver.ready=true
 
 service wpa_supplicant /system/bin/wpa_supplicant -Dnl80211 -iwlan0 -dd -O/tmp/recovery/sockets -c/vendor/etc/wifi/wpa_supplicant.conf
     disabled
+    seclabel u:r:recovery:s0
+
+on property:twrp.modules.loaded=true
+    start aera-blackbox
+    start aera-loopbreak
+
+service aera-blackbox /system/bin/sh /system/bin/aera-blackbox.sh
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service aera-loopbreak /system/bin/sh /system/bin/aera-loopbreak.sh
+    user root
+    group root
+    disabled
+    oneshot
     seclabel u:r:recovery:s0
 
 service aera-wlan-ready /system/bin/sh /system/bin/aera-wlan-ready.sh

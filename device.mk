@@ -32,9 +32,12 @@ PRODUCT_VENDOR_PROPERTIES += ro.hardware.egl=adreno
 # EGL is initialized while recovery may temporarily mount Android's /vendor.
 # Keep the bundled graphics framework pair reachable in that window, without
 # changing vendor mounts or the secure-element/decryption startup ordering.
+# A17 fix: vendor/lib64/libui.so is now the Android 17 copy. The system/lib64
+# copy stays the original R1.0 libui.so (paired with libnativewindow.so), which
+# is the combination tested on CPH2769_17.0.1.200(EX01).
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/vendor/lib64/libnativewindow.so:recovery/root/system/lib64/libnativewindow.so \
-    $(LOCAL_PATH)/recovery/root/vendor/lib64/libui.so:recovery/root/system/lib64/libui.so
+    $(LOCAL_PATH)/recovery/system-lib64/libui.so:recovery/root/system/lib64/libui.so
 
 # OTA certs
 PRODUCT_EXTRA_RECOVERY_KEYS += \

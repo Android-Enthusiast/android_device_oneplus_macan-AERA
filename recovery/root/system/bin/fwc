@@ -1,0 +1,13 @@
+#!/system/bin/sh
+# fwc - firmware check. Read-only. Shows if the Wi-Fi chip's firmware
+# folders are mounted and if the power controller (soccp) is attached.
+O=/metadata/fw.txt
+{
+echo "== mounts"; grep -E "firmware_mnt|soccp|persist" /proc/mounts
+echo "== wpss files"; ls /vendor/firmware_mnt/image/wcn7750/ 2>&1 | head -20
+echo "== soccp files"; ls /vendor/soccp_firmware/image/ 2>&1 | head -10
+echo "== remoteprocs"
+for n in /sys/class/remoteproc/remoteproc*; do echo "$(cat $n/name) = $(cat $n/state)"; done
+echo "== kernel lines"; dmesg | grep -iE "soccp|remoteproc|wpss|icnss" | tail -25
+} > $O 2>&1
+sync; cat $O

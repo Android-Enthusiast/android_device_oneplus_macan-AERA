@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <algo>
-	<version>2025121102</version>
+	<version>2025121901</version>
 	<algo-version>v2.0.10.188</algo-version>
 		<modules id="AlgoParam" enable="true" hint="">
 			<param name="prjId" type="u32" hint="">
